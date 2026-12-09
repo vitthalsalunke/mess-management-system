@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mess Management System</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f6f4;
+      color: #203128;
+    }
+
+    header {
+      background: #176b48;
+      color: white;
+      padding: 22px 6%;
+    }
+
+    header h1 { margin: 0 0 6px; }
+    header p { margin: 0; opacity: .9; }
+
+    main {
+      max-width: 1100px;
+      margin: 28px auto;
+      padding: 0 18px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .card, .panel {
+      background: white;
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 2px 8px #173a2912;
+    }
+
+    .card span { color: #63736a; font-size: 14px; }
+    .card strong { display: block; margin-top: 8px; font-size: 25px; }
+
+    .panel h2 { margin-top: 0; font-size: 20px; }
+
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      align-items: end;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    label { display: block; margin-bottom: 6px; font-size: 14px; }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd6cf;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 13px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .add-button { background: #176b48; color: white; }
+    .toggle-button { background: #e8f4ec; color: #176b48; }
+    .delete-button { background: #fff0ef; color: #a52b23; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 650px;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #e8ede9;
+      text-align: left;
+    }
+
+    th { color: #63736a; font-size: 13px; }
+
+    .paid { color: #176b48; font-weight: bold; }
+    .unpaid { color: #a45b08; font-weight: bold; }
+    .actions { display: flex; gap: 7px; }
+
+    .empty {
+      color: #63736a;
+      text-align: center;
+      padding: 24px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Mess Management System</h1>
+    <p>Manage residents, meals, and monthly payments.</p>
+  </header>
+
+  <main>
+    <section class="summary">
+      <div class="card">
+        <span>Total residents</span>
+        <strong id="resident-count">0</strong>
+      </div>
+      <div class="card">
+        <span>Payments collected</span>
+        <strong id="collected">₹0</strong>
+      </div>
+      <div class="card">
+        <span>Payments pending</span>
+        <strong id="pending">₹0</strong>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Add a resident</h2>
+      <form id="resident-form">
+        <div>
+          <label for="name">Resident name</label>
+          <input id="name" required placeholder="e.g. Asha Patil">
+        </div>
+        <div>
+          <label for="room">Room number</label>
+          <input id="room" required placeholder="e.g. 12">
+        </div>
+        <div>
+          <label for="meals">Meals this month</label>
+          <input id="meals" type="number" min="0" value="0" required>
+        </div>
+        <div>
+          <label for="charge">Monthly charge (₹)</label>
+          <input id="charge" type="number" min="0" value="3000" required>
+        </div>
+        <button class="add-button" type="submit">Add resident</button>
+      </form>
+
+      <h2>Resident records</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Room</th>
+              <th>Meals</th>
+              <th>Monthly charge</th>
+              <th>Payment</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="resident-list"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty-message">No residents added yet.</p>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "mess-management-residents";
+
+    let residents = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+    const form = document.getElementById("resident-form");
+    const list = document.getElementById("resident-list");
+
+    function saveAndRender() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(residents));
+      render();
+    }
+
+    function render() {
+      list.innerHTML = "";
+
+      residents.forEach((resident, index) => {
+        const row = document.createElement("tr");
+        const paymentClass = resident.paid ? "paid" : "unpaid";
+        const paymentText = resident.paid ? "Paid" : "Unpaid";
+
+        row.innerHTML = `
+          <td>${escapeHTML(resident.name)}</td>
+          <td>${escapeHTML(resident.room)}</td>
+          <td>${resident.meals}</td>
+          <td>₹${resident.charge.toLocaleString("en-IN")}</td>
+          <td class="${paymentClass}">${paymentText}</td>
+          <td>
+            <div class="actions">
+              <button class="toggle-button" data-action="toggle" data-index="${index}">
+                Mark ${resident.paid ? "unpaid" : "paid"}
+              </button>
+              <button class="delete-button" data-action="delete" data-index="${index}">
+                Delete
+              </button>
+            </div>
+          </td>
+        `;
+
+        list.appendChild(row);
+      });
+
+      document.getElementById("empty-message").hidden = residents.length > 0;
+      document.getElementById("resident-count").textContent = residents.length;
+
+      const collected = residents
+        .filter(resident => resident.paid)
+        .reduce((sum, resident) => sum + resident.charge, 0);
+
+      const pending = residents
+        .filter(resident => !resident.paid)
+        .reduce((sum, resident) => sum + resident.charge, 0);
+
+      document.getElementById("collected").textContent =
+        `₹${collected.toLocaleString("en-IN")}`;
+      document.getElementById("pending").textContent =
+        `₹${pending.toLocaleString("en-IN")}`;
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      })[character]);
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+
+      residents.push({
+        name: document.getElementById("name").value.trim(),
+        room: document.getElementById("room").value.trim(),
+        meals: Number(document.getElementById("meals").value),
+        charge: Number(document.getElementById("charge").value),
+        paid: false
+      });
+
+      form.reset();
+      document.getElementById("meals").value = 0;
+      document.getElementById("charge").value = 3000;
+      saveAndRender();
+    });
+
+    list.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+
+      const index = Number(button.dataset.index);
+
+      if (button.dataset.action === "toggle") {
+        residents[index].paid = !residents[index].paid;
+      } else if (button.dataset.action === "delete") {
+        residents.splice(index, 1);
+      }
+
+      saveAndRender();
+    });
+
+    render();
+  </script>
+</body>
+</html>
