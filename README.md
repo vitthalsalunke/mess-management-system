@@ -37,6 +37,9 @@ py app.py
 ### macOS / Linux
 
 ```bash
+git clone https://github.com/vitthalsalunke/mess-management-system.git
+cd mess-management-system
+hello
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
