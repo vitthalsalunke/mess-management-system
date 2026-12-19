@@ -1,3 +1,6 @@
+# mess-management-system
+details about mess 
+i want to add it
 # Mess Management System
 
 A responsive, browser-based mess administration application built with Python, Flask, SQLite, HTML, CSS and Bootstrap. It is suitable for a college project demonstration and can run on Windows, macOS and Linux.
